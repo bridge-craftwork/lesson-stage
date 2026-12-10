@@ -67,35 +67,38 @@ enum StageInk {
         guard size.width > 0, size.height > 0, !stroke.path.isEmpty else { return nil }
         let t = stroke.transform
 
-        // Drop points closer than ~0.15% of the page: the path stays smooth and
-        // a long stroke stays small on the wire.
-        let minStep = 0.0015 * size.width
-        var kept: [CGPoint] = []
-        for point in stroke.path {
-            let q = point.location.applying(t)
-            if let last = kept.last, hypot(q.x - last.x, q.y - last.y) < minStep { continue }
-            kept.append(q)
-        }
-        if let end = stroke.path.last?.location.applying(t), kept.last != end, kept.count > 0 {
-            kept.append(end)
-        }
-        if kept.count > maxPoints {
-            let step = Double(kept.count) / Double(maxPoints)
-            kept = (0..<maxPoints).map { kept[Int(Double($0) * step)] }
-        }
-        let points = kept.map { [round3($0.x / size.width), round3($0.y / size.height)] }
-
-        // Width: the stroke's average nib size, scaled by its transform.
+        // The path's points are the control points of the spline PencilKit
+        // draws, not points on the line: joining them straight gave a spiral
+        // visible bumps. Sample the drawn curve itself, densely, then keep only
+        // the points the shape needs (a straight run needs its two ends).
         let scale = sqrt(t.a * t.a + t.c * t.c)
-        let nib = stroke.path.reduce(0.0) { $0 + Double($1.size.width) } / Double(stroke.path.count)
-        let width = min(0.2, max(0.0005, nib * scale / size.width))
+        let step = max(0.2, 0.0004 * size.width)
+        var samples: [Sample] = stroke.path.interpolatedPoints(by: .distance(step)).map {
+            Sample(at: $0.location.applying(t), nib: Double($0.size.width) * scale)
+        }
+        if samples.isEmpty {
+            samples = stroke.path.map { Sample(at: $0.location.applying(t), nib: Double($0.size.width) * scale) }
+        }
+        var kept = simplify(samples, tolerance: 0.00015 * size.width, nibTolerance: 0.04)
+        if kept.count > maxPoints {
+            let stride = Double(kept.count) / Double(maxPoints)
+            let last = kept[kept.count - 1]
+            kept = (0..<maxPoints - 1).map { kept[Int(Double($0) * stride)] } + [last]
+        }
+
+        // Pressure: each point carries the nib's width there (a fraction of the
+        // page width), so a firm-then-light stroke thins as it does on the iPad.
+        // `width` stays the average, for viewers that draw one width.
+        func fraction(_ nib: Double) -> Double { min(0.2, max(0.0002, nib / size.width)) }
+        let points = kept.map { [round4($0.at.x / size.width), round4($0.at.y / size.height), round5(fraction($0.nib))] }
+        let width = fraction(kept.reduce(0.0) { $0 + $1.nib } / Double(kept.count))
 
         let isMarker = stroke.ink.inkType == .marker
         return StageStroke(
             id: id(for: stroke),
             tool: isMarker ? "highlighter" : "pen",
             color: hex(stroke.ink.color),
-            width: (width * 100_000).rounded() / 100_000,
+            width: round5(width),
             points: points
         )
     }
@@ -148,5 +151,51 @@ enum StageInk {
 
     private static func round3(_ v: CGFloat) -> Double {
         (Double(v) * 1000).rounded() / 1000
+    }
+
+    private static func round4(_ v: CGFloat) -> Double {
+        (Double(v) * 10_000).rounded() / 10_000
+    }
+
+    private static func round5(_ v: Double) -> Double {
+        (v * 100_000).rounded() / 100_000
+    }
+
+    struct Sample {
+        let at: CGPoint
+        let nib: Double
+    }
+
+    /// Ramer–Douglas–Peucker: drop the points that lie within `tolerance` of
+    /// the line between their neighbours and whose nib width is within
+    /// `nibTolerance` (relative) of the straight blend between them.
+    static func simplify(_ points: [Sample], tolerance: CGFloat, nibTolerance: Double) -> [Sample] {
+        guard points.count > 2 else { return points }
+        var keep = [Bool](repeating: false, count: points.count)
+        keep[0] = true
+        keep[points.count - 1] = true
+        var stack = [(0, points.count - 1)]
+        while let (a, b) = stack.popLast() {
+            guard b > a + 1 else { continue }
+            let p = points[a].at, q = points[b].at
+            let dx = q.x - p.x, dy = q.y - p.y
+            let length = hypot(dx, dy)
+            var worst = -1, worstOff: CGFloat = 0
+            for i in (a + 1)..<b {
+                let r = points[i].at
+                let off = length > 0 ? abs(dy * (r.x - p.x) - dx * (r.y - p.y)) / length : hypot(r.x - p.x, r.y - p.y)
+                let u = Double(i - a) / Double(b - a)
+                let blend = points[a].nib + (points[b].nib - points[a].nib) * u
+                let nibOff = abs(points[i].nib - blend) / max(blend, 0.1)
+                let score = max(off / tolerance, CGFloat(nibOff / nibTolerance))
+                if score > 1, score > worstOff { worst = i; worstOff = score }
+            }
+            if worst >= 0 {
+                keep[worst] = true
+                stack.append((a, worst))
+                stack.append((worst, b))
+            }
+        }
+        return points.indices.filter { keep[$0] }.map { points[$0] }
     }
 }
