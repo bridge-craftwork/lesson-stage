@@ -4,6 +4,7 @@ import SwiftUI
 struct LessonStageApp: App {
     @State private var session = LessonSession()
     @State private var library = LibraryManager()
+    @State private var stage = StagePresenter()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -11,6 +12,7 @@ struct LessonStageApp: App {
             LessonStageView()
                 .environment(session)
                 .environment(library)
+                .environment(stage)
                 // The surround is dark by design, so the whole shell is dark:
                 // system text and materials must resolve against it, not
                 // against a light scheme that renders them dark-on-dark.
