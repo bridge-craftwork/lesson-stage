@@ -19,6 +19,10 @@ final class DrawingSet {
     private let store: DrawingStore
     private var saveTask: Task<Void, Never>?
 
+    /// Bumped on every change to the marks, so the stage sender can tell when
+    /// to look for new or removed ink without comparing drawings.
+    @ObservationIgnored private(set) var revision = 0
+
     /// How long after the last change to write. Long enough to coalesce a
     /// flurry of stroke updates, short enough that a crash costs one stroke.
     private let saveDelay: Duration
@@ -129,6 +133,7 @@ final class DrawingSet {
     }
 
     private func scheduleSave() {
+        revision &+= 1
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             guard let delay = self?.saveDelay else { return }

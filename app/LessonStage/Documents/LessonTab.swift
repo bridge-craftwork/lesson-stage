@@ -128,7 +128,7 @@ final class LessonTab: Identifiable {
     /// materialised to its latest version before the read — the coordinated
     /// read the document picker performs, which a direct `PDFDocument(url:)`
     /// does not. Returns nil if the file cannot be read (opens as a failure).
-    private nonisolated static func coordinatedRead(_ url: URL) -> Data? {
+    nonisolated static func coordinatedRead(_ url: URL) -> Data? {
         var coordinationError: NSError?
         var data: Data?
         NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { readURL in

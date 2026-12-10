@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct LessonStageView: View {
     @Environment(LessonSession.self) private var session
     @Environment(LibraryManager.self) private var library
+    @Environment(StagePresenter.self) private var stage
 
     // `-popout` opens the sheet straight from launch, so the popout can be
     // driven from a script without a tap. Also the hook UI tests will want.
@@ -14,6 +15,7 @@ struct LessonStageView: View {
     @State private var showGrid = false
     @State private var showSettings = false
     @State private var showLibrary = false
+    @State private var showStage = false
     @State private var pdfHost = PDFViewHost()
 
     // Auto-hide chrome. The tab strip and controls fade out after a few idle
@@ -112,7 +114,8 @@ struct LessonStageView: View {
                             openDocuments: { isImporting = true },
                             openLibrary: { showLibrary = true },
                             openSettings: { showSettings = true },
-                            openBlank: { session.openBlank() }
+                            openBlank: { session.openBlank() },
+                            openStage: { showStage = true }
                         )
                         Divider()
                     }
@@ -158,6 +161,11 @@ struct LessonStageView: View {
                 .environment(library)
                 .preferredColorScheme(.dark)
         }
+        .sheet(isPresented: $showStage) {
+            StageSheet()
+                .environment(stage)
+                .preferredColorScheme(.dark)
+        }
         .sheet(isPresented: $showLibrary) {
             LibraryDayListView()
                 .environment(library)
@@ -173,6 +181,7 @@ struct LessonStageView: View {
         .onAppear {
             attachDiagnostics()
             pdfHost.pencilToggle.onTap = { session.toggleEraser() }
+            stage.attach(session: session, host: pdfHost)
         }
         // `initial: true` starts the idle countdown once the first lesson is
         // open, regardless of whether that happened before or after this view
@@ -390,5 +399,6 @@ private struct PopoutSheet: View {
     LessonStageView()
         .environment(LessonSession())
         .environment(LibraryManager())
+        .environment(StagePresenter())
         .preferredColorScheme(.dark)
 }

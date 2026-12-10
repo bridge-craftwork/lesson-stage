@@ -11,6 +11,14 @@ play it out, trick by trick.
 
 ## Status
 
+**Present to a Bridge Classroom class.** The broadcast button in the tab
+strip pairs with a class session using the code from the teacher console's
+📽 Present box. Students' class pages then show the lesson you're showing, the
+page in view, your ink and highlights, and your zoom, each drawn in their own
+browser from small messages (no video). The PDF is uploaded once per lesson.
+Code: `app/LessonStage/Stage/`; protocol: bridge-table-service
+`docs/stage-protocol.md`.
+
 **Phase 2 — Apple Pencil annotation.** Marking with a Pencil: pen in three
 colours, highlighter, stroke eraser, and undo. In copy mode (highlighter), a
 stroke that starts on text becomes a text highlight and one that starts on
@@ -51,6 +59,9 @@ Neither the document picker nor a tap can be scripted, so debug builds accept:
 | `-popout` | Open the bridge popout immediately |
 | `-reset` | Discard the saved session before restoring |
 | `-fingerDrawing` | Let a finger draw, not just a Pencil (tests, and the simulator) |
+| `-stageURL <url>` | Present to this table service instead of Bridge Classroom's (e.g. `ws://localhost:8104/ws`) |
+| `-stageCode <code>` | Join a class's stage with this pairing code at launch |
+| `-stageDemo` | Draw a circle and a highlight, then zoom 3×, a few seconds in: the simulator can't use PencilKit or pinch |
 
 See [docs/PLAN.md](docs/PLAN.md) for the full phase plan. Each phase is
 ordered to end with something usable in a Tuesday class.

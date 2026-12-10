@@ -6,11 +6,13 @@ import UniformTypeIdentifiers
 struct TabStrip: View {
     @Environment(LessonSession.self) private var session
     @Environment(LibraryManager.self) private var library
+    @Environment(StagePresenter.self) private var stage
     let openGrid: () -> Void
     let openDocuments: () -> Void
     let openLibrary: () -> Void
     let openSettings: () -> Void
     let openBlank: () -> Void
+    var openStage: () -> Void = {}
 
     @State private var draggingID: LessonTab.ID?
 
@@ -80,6 +82,15 @@ struct TabStrip: View {
                 .accessibilityLabel("Load from Library")
                 .accessibilityIdentifier("openLibrary")
             }
+
+            // Present to a Bridge Classroom class: red while live.
+            Button(action: openStage) {
+                Image(systemName: "dot.radiowaves.left.and.right")
+                    .foregroundStyle(stage.link.isLive ? Color.red : Color.accentColor)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(stage.link.isLive ? "Presenting to the class" : "Present to the class")
+            .accessibilityIdentifier("openStage")
 
             Button(action: openBlank) {
                 Image(systemName: "square.and.pencil")
@@ -192,5 +203,6 @@ private struct TabButton: View {
     TabStrip(openGrid: {}, openDocuments: {}, openLibrary: {}, openSettings: {}, openBlank: {})
         .environment(LessonSession.preview)
         .environment(LibraryManager())
+        .environment(StagePresenter())
         .preferredColorScheme(.dark)
 }
