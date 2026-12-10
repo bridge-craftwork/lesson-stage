@@ -37,13 +37,18 @@ final class StagePresenter {
     private var sent: [String: [Int: Set<String>]] = [:]
     private var inkRevision: [String: Int] = [:]
 
+    /// The region of the page the teacher can see, page-relative: centre and
+    /// size as fractions of the page. A landscape iPad at its fit width is
+    /// about `w` 1, `h` 0.5, and students see that same landscape slice.
     struct StageView: Equatable {
-        let z: Double, cx: Double, cy: Double
+        let cx: Double, cy: Double, w: Double, h: Double
         func near(_ other: StageView?) -> Bool {
             guard let other else { return false }
-            return abs(z - other.z) / z < 0.01 && abs(cx - other.cx) < 0.002 && abs(cy - other.cy) < 0.002
+            return abs(w - other.w) / w < 0.01 && abs(h - other.h) / h < 0.01
+                && abs(cx - other.cx) < 0.002 && abs(cy - other.cy) < 0.002
         }
-        var json: [String: Any] { ["z": z, "cx": cx, "cy": cy] }
+        /// `z` too, for a service that only reads a zoom.
+        var json: [String: Any] { ["w": w, "h": h, "cx": cx, "cy": cy, "z": (10_000 / w).rounded() / 10_000] }
     }
 
     init() {
@@ -262,19 +267,21 @@ final class StagePresenter {
         sent[hash] = onStage
     }
 
-    /// The presenter's zoom as the stage carries it: z = how much narrower than
-    /// the page the visible area is, centred where the teacher is looking. Nil
-    /// (the whole page) at the fit width or wider, or on a turned page.
+    /// What the teacher can see of the page, as the stage carries it: the
+    /// visible part of the page, page-relative. Nil (the whole page) when all of
+    /// it is in view, or on a turned page.
     static func view(of pdfView: PDFView, on page: PDFPage) -> StageView? {
         guard page.rotation % 360 == 0 else { return nil }
         let bounds = page.bounds(for: pdfView.displayBox)
         let visible = pdfView.convert(pdfView.bounds, to: page).intersection(bounds)
-        guard !visible.isNull, visible.width > 1, bounds.width > 0 else { return nil }
-        let z = min(8, bounds.width / visible.width)
-        guard z >= 1.05 else { return nil }
+        guard !visible.isNull, visible.width > 1, visible.height > 1,
+              bounds.width > 0, bounds.height > 0 else { return nil }
+        let w = min(1, visible.width / bounds.width)
+        let h = min(1, visible.height / bounds.height)
+        guard w < 0.98 || h < 0.98 else { return nil }
         let cx = (visible.midX - bounds.minX) / bounds.width
         let cy = (bounds.maxY - visible.midY) / bounds.height
         func r(_ v: CGFloat) -> Double { (Double(v) * 10_000).rounded() / 10_000 }
-        return StageView(z: r(z), cx: r(cx), cy: r(cy))
+        return StageView(cx: r(cx), cy: r(cy), w: r(w), h: r(h))
     }
 }
