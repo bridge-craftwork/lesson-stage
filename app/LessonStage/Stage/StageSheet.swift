@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// "Present to the class": pair with a Bridge Classroom class session using the
-/// code from the teacher console's 📽 Present box. While live, students' class
+/// code from the teacher console's 📱 Pair iPad… button. While live, students' class
 /// pages show this lesson, its page, the ink and the zoom.
 struct StageSheet: View {
     @Environment(StagePresenter.self) private var presenter
@@ -51,7 +51,7 @@ struct StageSheet: View {
                     Text("Present to the class")
                 } footer: {
                     if presenter.link.status != .live {
-                        Text("In Bridge Classroom's teacher console, click 📽 Present for a code.")
+                        Text("In Bridge Classroom's teacher console, click 📱 Pair iPad… for a code.")
                     }
                 }
 
