@@ -13,7 +13,7 @@ play it out, trick by trick.
 
 **Present to a Bridge Classroom class.** The broadcast button in the tab
 strip pairs with a class session using the code from the teacher console's
-📽 Present box. Students' class pages then show the lesson you're showing, the
+📱 Pair iPad… button. Students' class pages then show the lesson you're showing, the
 page in view, your ink and highlights, and your zoom, each drawn in their own
 browser from small messages (no video). The PDF is uploaded once per lesson.
 Code: `app/LessonStage/Stage/`; protocol: bridge-table-service
